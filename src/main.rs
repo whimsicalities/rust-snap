@@ -36,10 +36,11 @@ fn go_fish() {
 
     // Draw the players' hands from the deck
     let mut player_hands: Vec<Hand> = Vec::with_capacity(number_of_players);
-    for _ in 0..number_of_players {
+    for i in 0..number_of_players {
         let mut hand = Hand::new();
         hand.push(deck.draw(7));
         player_hands.push(hand);
+        println!("Player {i} has hand:{}", player_hands[i]);
     };
     
     let mut player_turn = 0;
@@ -78,8 +79,7 @@ fn go_fish() {
     
     for i in 0..number_of_players {
         let hand = &player_hands[i];
-        let complete_sets = hand.complete_sets();
-        println!("Player {i} had {complete_sets} complete sets.")
+        println!("Player {i} has hand:{hand}")
     }
 }
 

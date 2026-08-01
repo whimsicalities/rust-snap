@@ -1,3 +1,5 @@
+use std::fmt;
+
 use rand::{rngs::ThreadRng, seq::IndexedRandom};
 
 use crate::cardgame::Card;
@@ -65,6 +67,18 @@ impl Hand {
 
     pub fn complete_sets(&self) -> u8 {
         self.complete_sets
+    }
+}
+
+impl fmt::Display for Hand {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let mut output: String = format!("\n----\nComplete sets: {}\nIncomplete sets: ", self.complete_sets());
+        for card_set in &self.cards_by_number_incomplete {
+            for card in card_set {
+                output = format!("{}\n{}", output, card);
+            }
+        }
+        write!(f, "{}\n----\n", output)
     }
 }
 
