@@ -24,6 +24,32 @@ impl GoFishController {
         }
     }
 
+    pub fn do_player_turn(&mut self, player_number: usize, number_of_players: usize, rng:  &mut ThreadRng) {
+        loop {
+            let player_hand = &self.player_hands[player_number];
+            if player_hand.is_empty() {
+            println!("Player {player_number} has no cards.");
+                break;
+            }
+            let card_to_ask_for = player_hand.select_random_from_incomplete_set(rng).unwrap();
+            let card_number = card_to_ask_for.number();
+            let player_to_ask = rng.random_range(0..number_of_players);
+            println!("Player {player_number} asks player {player_to_ask} for {card_number}");
+            let target_hand = &mut self.player_hands[player_to_ask];
+            let matching_cards = target_hand.take_matches(card_number);
+            let number_of_matches = matching_cards.len();
+            if number_of_matches > 0 {
+                println!("Passed {number_of_matches} cards.");
+                self.player_hands[player_number].push(matching_cards);
+                continue;
+            } else {
+                println!("Go fish. >:]");
+                break;
+            }
+        }
+        self.player_hands[player_number].push(self.deck.draw(1));
+    }
+
     pub fn play(&mut self, rng: &mut ThreadRng) -> bool {
         if !self.can_be_played {
             return false;
@@ -36,29 +62,7 @@ impl GoFishController {
 
         let mut player_turn = 0;
         loop {
-            loop {
-                let player_hand = &self.player_hands[player_turn];
-                if player_hand.is_empty() {
-                println!("Player {player_turn} has no cards.");
-                    break;
-                }
-                let card_to_ask_for = player_hand.select_random_from_incomplete_set(rng).unwrap();
-                let card_number = card_to_ask_for.number();
-                let player_to_ask = rng.random_range(0..number_of_players);
-                println!("Player {player_turn} asks player {player_to_ask} for {card_number}");
-                let target_hand = &mut self.player_hands[player_to_ask];
-                let matching_cards = target_hand.take_matches(card_number);
-                let number_of_matches = matching_cards.len();
-                if number_of_matches > 0 {
-                    println!("Passed {number_of_matches} cards.");
-                    self.player_hands[player_turn].push(matching_cards);
-                    continue;
-                } else {
-                    println!("Go fish. >:]");
-                    break;
-                }
-            }
-            self.player_hands[player_turn].push(self.deck.draw(1));
+            self.do_player_turn(player_turn, number_of_players, rng);
             player_turn += 1;
             if player_turn == 3 {
                 player_turn = 0;
