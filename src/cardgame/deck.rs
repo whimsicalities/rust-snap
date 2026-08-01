@@ -1,7 +1,8 @@
 use std::{
-    fmt,
     ops::{Deref, DerefMut},
 };
+
+use crate::{Card, cardgame::suit::SUITS};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Deck {
@@ -24,7 +25,7 @@ impl Deck {
         let mut cards = Vec::with_capacity(52);
         for suit in SUITS {
             for number in 0..13 {
-                cards.push(Card { number, suit });
+                cards.push(Card::new(number, suit));
             }
         }
 
@@ -52,11 +53,15 @@ impl Deck {
                 // invalid as it would outlive the scope of the current function and be forbidden.
                 //
                 // This is another reason why value semantics are nice :)
-                (0..=12).map(move |number| Card { suit, number })
+                (0..=12).map(move |number| Card::new(number, suit))
             })
             // This collects all of our cards into a Vec for us :)
             .collect();
         Self { cards }
+    }
+
+    pub fn draw(&mut self, number_of_cards: usize) -> Vec<Card>{
+        self.cards.drain(0..number_of_cards).collect()
     }
 }
 
@@ -91,49 +96,6 @@ impl DerefMut for Deck {
     }
 }
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Suit {
-    // enum members are PascalCase in Rust
-    Hearts,
-    Spades,
-    Clubs,
-    Diamonds,
-}
-
-// Constants are SHOUTING_SNAKE_CASE
-// btw there are commond crates for iterating over enums as well, such as `strum`
-const SUITS: [Suit; 4] = [Suit::Hearts, Suit::Spades, Suit::Clubs, Suit::Diamonds];
-
-impl fmt::Display for Suit {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            Suit::Hearts => write!(f, "Hearts"),
-            Suit::Spades => write!(f, "Spades"),
-            Suit::Clubs => write!(f, "Clubs"),
-            Suit::Diamonds => write!(f, "Diamonds"),
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Card {
-    number: u8,
-    suit: Suit,
-}
-
-impl Card {
-    // nice method that explains what it does in the name :)
-    pub fn is_snap(&self, other: &Self) -> bool {
-        self.number == other.number
-    }
-}
-
-impl fmt::Display for Card {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{} of {}", self.number, self.suit)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -142,23 +104,5 @@ mod tests {
     fn creates_full_size_deck() {
         let deck = Deck::new();
         assert_eq!(deck.len(), 52);
-    }
-
-    #[test]
-    fn test_is_snap() {
-        let a = Card {
-            number: 1,
-            suit: Suit::Hearts,
-        };
-
-        assert!(a.is_snap(&Card {
-            number: 1,
-            suit: Suit::Spades,
-        }));
-
-        assert!(!a.is_snap(&Card {
-            number: 2,
-            suit: Suit::Spades,
-        }));
     }
 }
