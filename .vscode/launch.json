@@ -1,0 +1,17 @@
+{
+    "configurations": [
+        {
+            "name": "Debug Go Fish",
+            "type": "lldb",
+            "request": "launch",
+            "cargo": {
+                "args": [
+                    "run",
+                    "--bin=rust-snap",
+                ]
+            },
+            "args": ["go-fish"]
+        }
+    
+    ]
+}
