@@ -1,5 +1,5 @@
 mod cardgame;
-use std::env;
+use std::{env, error::Error};
 
 use cardgame::{Deck, Card};
 use rand::{seq::SliceRandom};
@@ -27,17 +27,19 @@ fn snap() {
     println!("No snap :(");
 }
 
-fn go_fish() {
+fn go_fish() -> Result<(), Box<dyn Error>> {
     let mut rng = rand::rng();
 
     let mut go_fish_controller = GoFishController::new();
-    go_fish_controller.play(&mut rng);
+    go_fish_controller.play(&mut rng)
 }
 
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() >= 2 && args[1] == "go-fish" {
-        go_fish();
+        if let Err(e) = go_fish() {
+            eprintln!("The game failed due to error: {e}");
+        }
     }
     else {
         snap();

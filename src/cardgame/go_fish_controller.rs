@@ -1,3 +1,5 @@
+use std::error::Error;
+
 use rand::{RngExt, rngs::ThreadRng};
 
 use crate::cardgame::{Deck, Hand};
@@ -24,14 +26,22 @@ impl GoFishController {
         }
     }
 
-    pub fn do_player_turn(&mut self, player_number: usize, number_of_players: usize, rng:  &mut ThreadRng) {
+    pub fn do_player_turn(&mut self, player_number: usize, number_of_players: usize, rng:  &mut ThreadRng) -> Result<(), Box<dyn Error>> {
         loop {
             let player_hand = &self.player_hands[player_number];
             if player_hand.is_empty() {
             println!("Player {player_number} has no cards.");
                 break;
             }
-            let card_to_ask_for = player_hand.select_random_from_incomplete_set(rng).unwrap();
+
+            let card_to_ask_for_result = player_hand.select_random_from_incomplete_set(rng);
+            let card_to_ask_for = match card_to_ask_for_result {
+                Some(card) => card,
+                None => {
+                    return Err("Player {player_number} unexpectedly had no cards".into());
+                },
+            };
+
             let card_number = card_to_ask_for.number();
             let player_to_ask = rng.random_range(0..number_of_players);
             println!("Player {player_number} asks player {player_to_ask} for {card_number}");
@@ -48,11 +58,12 @@ impl GoFishController {
             }
         }
         self.player_hands[player_number].push(self.deck.draw(1));
+        Ok(())
     }
 
-    pub fn play(&mut self, rng: &mut ThreadRng) -> bool {
+    pub fn play(&mut self, rng: &mut ThreadRng) -> Result<(), Box<dyn Error>> {
         if !self.can_be_played {
-            return false;
+            return Err("Game is not in a playable state.".into());
         }
         self.can_be_played = false;
 
@@ -62,7 +73,7 @@ impl GoFishController {
 
         let mut player_turn = 0;
         loop {
-            self.do_player_turn(player_turn, number_of_players, rng);
+            self.do_player_turn(player_turn, number_of_players, rng)?;
             player_turn += 1;
             if player_turn == 3 {
                 player_turn = 0;
@@ -84,6 +95,6 @@ impl GoFishController {
             println!("{}", hand);
         }
 
-        return true;
+        Ok(())
     }
 }

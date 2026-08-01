@@ -14,7 +14,7 @@ const NUMBER_OF_CARDS: u8 = 13; // all numbers that can appear on cards
 
 impl Hand {
     pub fn new(name: String) -> Self {
-        let cards_by_number_incomplete = vec![Vec::new(); NUMBER_OF_CARDS.try_into().unwrap()];
+        let cards_by_number_incomplete = vec![Vec::new(); NUMBER_OF_CARDS.into()];
         let complete_sets = 0;
 
         Self { cards_by_number_incomplete, complete_sets, name }
@@ -22,7 +22,7 @@ impl Hand {
 
     pub fn push(&mut self, cards: Vec<Card>) {
         for card in cards { // This takes ownership of cards
-            let card_number: usize = card.number().try_into().unwrap();
+            let card_number: usize = card.number().into();
             let hand_segment = &mut self.cards_by_number_incomplete[card_number];
             hand_segment.push(card); // Copies card
         }
@@ -42,7 +42,11 @@ impl Hand {
             return None;
         }
         loop {
-            let card = self.cards_by_number_incomplete.choose(rng).unwrap().choose(rng);
+            let card_number_segment_selection = match self.cards_by_number_incomplete.choose(rng) {
+                Some(selection) => selection,
+                None => panic!("Hand main array was unexpectedly empty"),
+            };
+            let card = card_number_segment_selection.choose(rng);
             if card.is_some() {
                 return card;
             }
@@ -59,7 +63,7 @@ impl Hand {
 
     /// Find and return any matches for the number, removing them from the hand
     pub fn take_matches(&mut self, number: u8) -> Vec<Card> {
-        let usize_number: usize = number.try_into().unwrap();
+        let usize_number: usize = number.into();
         let card_stack = &mut self.cards_by_number_incomplete[usize_number];
         // Remove all the cards from it
         let cards = card_stack.drain(..).collect();
