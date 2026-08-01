@@ -26,7 +26,7 @@ impl GoFishController {
         }
     }
 
-    pub fn do_player_turn(&mut self, player_number: usize, number_of_players: usize, rng:  &mut ThreadRng) -> Result<(), Box<dyn Error>> {
+    pub fn do_player_turn(&mut self, player_number: usize, number_of_players: usize, rng:  &mut ThreadRng) -> (){
         loop {
             let player_hand = &self.player_hands[player_number];
             if player_hand.is_empty() {
@@ -37,9 +37,7 @@ impl GoFishController {
             let card_to_ask_for_result = player_hand.select_random_from_incomplete_set(rng);
             let card_to_ask_for = match card_to_ask_for_result {
                 Some(card) => card,
-                None => {
-                    return Err("Player {player_number} unexpectedly had no cards".into());
-                },
+                None => panic!("Player {player_number} unexpectedly had no cards"),
             };
 
             let card_number = card_to_ask_for.number();
@@ -58,7 +56,6 @@ impl GoFishController {
             }
         }
         self.player_hands[player_number].push(self.deck.draw(1));
-        Ok(())
     }
 
     pub fn play(&mut self, rng: &mut ThreadRng) -> Result<(), Box<dyn Error>> {
@@ -73,7 +70,7 @@ impl GoFishController {
 
         let mut player_turn = 0;
         loop {
-            self.do_player_turn(player_turn, number_of_players, rng)?;
+            self.do_player_turn(player_turn, number_of_players, rng);
             player_turn += 1;
             if player_turn == 3 {
                 player_turn = 0;
