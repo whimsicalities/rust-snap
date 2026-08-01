@@ -37,10 +37,10 @@ fn go_fish() {
     // Draw the players' hands from the deck
     let mut player_hands: Vec<Hand> = Vec::with_capacity(number_of_players);
     for i in 0..number_of_players {
-        let mut hand = Hand::new();
+        let mut hand = Hand::new(format!("{}", i));
         hand.push(deck.draw(7));
         player_hands.push(hand);
-        println!("Player {i} has hand:{}", player_hands[i]);
+        println!("{}", player_hands[i]);
     };
     
     let mut player_turn = 0;
@@ -58,7 +58,7 @@ fn go_fish() {
             let target_hand = &mut player_hands[player_to_ask];
             let matching_cards = target_hand.take_matches(card_number);
             let number_of_matches = matching_cards.len();
-            if number_of_matches > 1 {
+            if number_of_matches > 0 {
                 println!("Passed {number_of_matches} cards.");
                 player_hands[player_turn].push(matching_cards);
                 continue;
@@ -72,14 +72,21 @@ fn go_fish() {
         if player_turn == 3 {
             player_turn = 0;
         }
-        if deck.len() == 0 {
-            break;
+        let mut complete = true;
+        for i in 0..number_of_players {
+            let hand = &player_hands[i];
+            if !hand.is_empty() {
+                complete = false;
+            }
+        };
+        if complete {
+            break
         }
+        println!("(Deck has {} cards remaining)", deck.len());
     }
     
-    for i in 0..number_of_players {
-        let hand = &player_hands[i];
-        println!("Player {i} has hand:{hand}")
+    for hand in player_hands {
+        println!("{}", hand);
     }
 }
 

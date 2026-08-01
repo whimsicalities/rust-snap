@@ -7,16 +7,17 @@ use crate::cardgame::Card;
 pub struct Hand {
     cards_by_number_incomplete: Vec<Vec<Card>>,
     complete_sets: u8,
+    name: String
 }
 
 const NUMBER_OF_CARDS: u8 = 13; // all numbers that can appear on cards
 
 impl Hand {
-    pub fn new() -> Self {
+    pub fn new(name: String) -> Self {
         let cards_by_number_incomplete = vec![Vec::new(); NUMBER_OF_CARDS.try_into().unwrap()];
         let complete_sets = 0;
 
-        Self { cards_by_number_incomplete, complete_sets }
+        Self { cards_by_number_incomplete, complete_sets, name }
     }
 
     pub fn push(&mut self, cards: Vec<Card>) {
@@ -72,7 +73,7 @@ impl Hand {
 
 impl fmt::Display for Hand {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let mut output: String = format!("\n----\nComplete sets: {}\nIncomplete sets: ", self.complete_sets());
+        let mut output: String = format!("\n----\nPlayer {}\nComplete sets: {}\nIncomplete sets: ", self.name, self.complete_sets());
         for card_set in &self.cards_by_number_incomplete {
             for card in card_set {
                 output = format!("{}\n{}", output, card);
@@ -91,7 +92,7 @@ use super::*;
 
     #[test]
     fn is_empty_before_adding_cards() {
-        let mut hand = Hand::new();
+        let mut hand = Hand::new(String::from("test"));
         assert_eq!(hand.is_empty(), true);
         let cards = vec![
             Card::new(1, Suit::Hearts),
@@ -101,7 +102,7 @@ use super::*;
 
     #[test]
     fn hand_is_not_empty_after_adding_cards() {
-        let mut hand = Hand::new();
+        let mut hand = Hand::new(String::from("test"));
         let cards = vec![
             Card::new(1, Suit::Hearts),
         ];
@@ -111,7 +112,7 @@ use super::*;
 
     #[test]
     fn select_random_returns_none_when_empty() {
-        let hand = Hand::new();
+        let hand = Hand::new(String::from("test"));
         let mut rng = rand::rng();
         let drawn = hand.select_random_from_incomplete_set(&mut rng);
         assert_eq!(drawn, None);
@@ -119,7 +120,7 @@ use super::*;
 
     #[test]
     fn select_random_returns_card_from_hand_when_not_empty() {
-        let mut hand = Hand::new();
+        let mut hand = Hand::new(String::from("test"));
         let cards = vec![
             Card::new(1, Suit::Hearts),
         ];
@@ -128,11 +129,12 @@ use super::*;
         let drawn = hand.select_random_from_incomplete_set(&mut rng);
         assert_eq!(drawn.is_some(), true);
         assert_eq!(drawn.unwrap().number(), 1);
+        assert_eq!(hand.is_empty(), false);
     }
 
     #[test]
     fn takes_matches() {
-        let mut hand = Hand::new();
+        let mut hand = Hand::new(String::from("test"));
         let cards = vec![
             Card::new(1, Suit::Hearts),
             Card::new(1, Suit::Diamonds),
@@ -146,7 +148,7 @@ use super::*;
 
     #[test]
     fn takes_all_of_hand() {
-        let mut hand = Hand::new();
+        let mut hand = Hand::new(String::from("test"));
         let cards = vec![
             Card::new(1, Suit::Hearts),
             Card::new(1, Suit::Diamonds),
@@ -159,7 +161,7 @@ use super::*;
 
     #[test]
     fn transfers_to_complete_set() {
-        let mut hand = Hand::new();
+        let mut hand = Hand::new(String::from("test"));
         let full_card_set = vec![
             Card::new(1, Suit::Hearts),
             Card::new(1, Suit::Spades),

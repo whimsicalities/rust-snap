@@ -1,5 +1,5 @@
 use std::{
-    ops::{Deref, DerefMut},
+    cmp::min, ops::{Deref, DerefMut},
 };
 
 use crate::{Card, cardgame::suit::SUITS};
@@ -61,7 +61,8 @@ impl Deck {
     }
 
     pub fn draw(&mut self, number_of_cards: usize) -> Vec<Card>{
-        self.cards.drain(0..number_of_cards).collect()
+        let num_to_draw = min(number_of_cards, self.len());
+        self.cards.drain(0..num_to_draw).collect()
     }
 }
 
@@ -104,5 +105,20 @@ mod tests {
     fn creates_full_size_deck() {
         let deck = Deck::new();
         assert_eq!(deck.len(), 52);
+    }
+
+    #[test]
+    fn can_try_draw_more_than_remaining() {
+        let mut deck = Deck::new();
+        let drawn = deck.draw(53);
+        assert_eq!(drawn.len(), 52);
+    }
+
+    #[test]
+    fn can_try_draw_empty_deck() {
+        let mut deck = Deck::new();
+        deck.draw(52);
+        let drawn = deck.draw(1);
+        assert_eq!(drawn.len(), 0);
     }
 }
