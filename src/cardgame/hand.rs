@@ -1,20 +1,22 @@
-use std::fmt;
+use core::panic;
+use std::{collections::HashMap, fmt};
 
-use rand::{rngs::ThreadRng, seq::IndexedRandom};
+use rand::{rngs::ThreadRng, seq::{IndexedRandom, IteratorRandom}};
 
 use crate::cardgame::Card;
 
+/// A go fish hand
 pub struct Hand {
-    cards_by_number_incomplete: Vec<Vec<Card>>,
+    /// Cards that are in the hand but not yet a complete set.
+    /// Entries only exist if they contain at least one card.
+    cards_by_number_incomplete: HashMap<u8, Vec<Card>>,
     complete_sets: u8,
     name: String
 }
 
-const NUMBER_OF_CARDS: u8 = 13; // all numbers that can appear on cards
-
 impl Hand {
     pub fn new(name: String) -> Self {
-        let cards_by_number_incomplete = vec![Vec::new(); NUMBER_OF_CARDS.into()];
+        let cards_by_number_incomplete = HashMap::new();
         let complete_sets = 0;
 
         Self { cards_by_number_incomplete, complete_sets, name }
@@ -22,52 +24,39 @@ impl Hand {
 
     pub fn push(&mut self, cards: Vec<Card>) {
         for card in cards { // This takes ownership of cards
-            let card_number: usize = card.number().into();
-            let hand_segment = &mut self.cards_by_number_incomplete[card_number];
-            hand_segment.push(card); // Copies card
-        }
+            let card_number = card.number();
+            let card_set = self.cards_by_number_incomplete.entry(card_number).or_insert(Vec::new());
 
-        // Check if we completed any sets
-        for card_set in &mut self.cards_by_number_incomplete {
-            if card_set.len() == 4 {
-                // empty the set
-                card_set.drain(..);
+            if card_set.len() == 3 { // Pushing this card would complete the set
+                self.cards_by_number_incomplete.remove(&card_number);
                 self.complete_sets += 1;
+            } else {
+                card_set.push(card); // Copies card
             }
-        }
+        };
     }
 
     pub fn select_random_from_incomplete_set(&self, rng: &mut ThreadRng) -> Option<&Card> {
         if self.is_empty() {
             return None;
         }
-        loop {
-            let card_number_segment_selection = match self.cards_by_number_incomplete.choose(rng) {
-                Some(selection) => selection,
-                None => panic!("Hand main array was unexpectedly empty"),
-            };
-            let card = card_number_segment_selection.choose(rng);
-            if card.is_some() {
-                return card;
-            }
-        }
+        let incomplete_sets_iter = self.cards_by_number_incomplete.iter();
+        let card_number_segment_selection = match incomplete_sets_iter.choose(rng) {
+            Some(selection) => selection.1,
+            None => panic!("Hand main array was unexpectedly empty"),
+        };
+        card_number_segment_selection.choose(rng)
     }
 
+    /// Whether the hand is empty for the purposes of taking cards.
+    /// Complete sets cannot be taken and thus don't count.
     pub fn is_empty(&self) -> bool {
-        let mut empty = true;
-        for cards_for_number in &self.cards_by_number_incomplete {
-            empty = empty && cards_for_number.is_empty()
-        }
-        empty
+        self.cards_by_number_incomplete.keys().len() == 0
     }
 
     /// Find and return any matches for the number, removing them from the hand
     pub fn take_matches(&mut self, number: u8) -> Vec<Card> {
-        let usize_number: usize = number.into();
-        let card_stack = &mut self.cards_by_number_incomplete[usize_number];
-        // Remove all the cards from it
-        let cards = card_stack.drain(..).collect();
-        cards
+        self.cards_by_number_incomplete.remove(&number).unwrap_or_default()
     }
 
     pub fn complete_sets(&self) -> u8 {
@@ -78,7 +67,8 @@ impl Hand {
 impl fmt::Display for Hand {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let mut output: String = format!("\n----\nPlayer {}\nComplete sets: {}\nIncomplete sets: ", self.name, self.complete_sets());
-        for card_set in &self.cards_by_number_incomplete {
+        let card_sets_iterator = self.cards_by_number_incomplete.iter();
+        for (_, card_set) in card_sets_iterator {
             for card in card_set {
                 output = format!("{}\n{}", output, card);
             }
