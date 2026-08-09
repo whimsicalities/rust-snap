@@ -26,7 +26,13 @@ impl GoFishController {
         }
     }
 
-    pub fn do_player_turn(&mut self, player_number: usize, number_of_players: usize, rng:  &mut ThreadRng) -> (){
+    fn choose_non_self_player_number(player_number: usize, number_of_players: usize, rng:  &mut ThreadRng) -> usize {
+        let mut random_choice = rng.random_range(0..(number_of_players - 1));
+        if random_choice >= player_number { random_choice += 1; }
+        random_choice
+    }
+
+    pub fn do_player_turn(&mut self, player_number: usize, number_of_players: usize, rng:  &mut ThreadRng) {
         loop {
             let player_hand = &self.player_hands[player_number];
             if player_hand.is_empty() {
@@ -41,7 +47,7 @@ impl GoFishController {
             };
 
             let card_number = card_to_ask_for.number();
-            let player_to_ask = rng.random_range(0..number_of_players);
+            let player_to_ask = GoFishController::choose_non_self_player_number(player_number, number_of_players, rng);
             println!("Player {player_number} asks player {player_to_ask} for {card_number}");
             let target_hand = &mut self.player_hands[player_to_ask];
             let matching_cards = target_hand.take_matches(card_number);
